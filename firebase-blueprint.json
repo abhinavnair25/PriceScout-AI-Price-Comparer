@@ -1,0 +1,240 @@
+{
+  "entities": {
+    "PriceAlert": {
+      "title": "PriceAlert",
+      "description": "A user-tracked product price drop alert with target price and bounded price history.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the owning user.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "productTitle": {
+          "type": "string",
+          "description": "Full title of the tracked product.",
+          "maxLength": 180
+        },
+        "brand": {
+          "type": "string",
+          "description": "Brand name of the product.",
+          "maxLength": 80
+        },
+        "category": {
+          "type": "string",
+          "description": "Product category label.",
+          "maxLength": 60
+        },
+        "currency": {
+          "type": "string",
+          "description": "Currency code for prices.",
+          "enum": ["INR", "USD"]
+        },
+        "initialPrice": {
+          "type": "number",
+          "description": "Price when the alert was created."
+        },
+        "currentPrice": {
+          "type": "number",
+          "description": "Most recently verified lowest accessible price."
+        },
+        "targetPrice": {
+          "type": "number",
+          "description": "Target price that triggers the drop alert."
+        },
+        "lowestSeenPrice": {
+          "type": "number",
+          "description": "Lowest price observed while tracking."
+        },
+        "bestStore": {
+          "type": "string",
+          "description": "Store offering the latest lowest price.",
+          "maxLength": 60
+        },
+        "productUrl": {
+          "type": "string",
+          "description": "HTTPS product or retailer search URL.",
+          "maxLength": 1000
+        },
+        "priceHistory": {
+          "type": "array",
+          "description": "Bounded history of up to 30 price snapshots."
+        },
+        "status": {
+          "type": "string",
+          "description": "Current alert tracking state.",
+          "enum": ["watching", "dropped", "paused"]
+        },
+        "lastCheckedAt": {
+          "type": "string",
+          "description": "ISO timestamp of the last price check.",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when alert was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when alert was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "productTitle",
+        "brand",
+        "category",
+        "currency",
+        "initialPrice",
+        "currentPrice",
+        "targetPrice",
+        "lowestSeenPrice",
+        "bestStore",
+        "productUrl",
+        "priceHistory",
+        "status",
+        "lastCheckedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WatchlistItem": {
+      "title": "WatchlistItem",
+      "description": "A saved product comparison snapshot in the user's watchlist.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the owning user.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "productTitle": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "brand": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["INR", "USD"]
+        },
+        "lowestPrice": {
+          "type": "number"
+        },
+        "highestPrice": {
+          "type": "number"
+        },
+        "bestStore": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "bestUrl": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "listingCount": {
+          "type": "number"
+        },
+        "keyFeatures": {
+          "type": "array",
+          "description": "Up to 6 core product features."
+        },
+        "alternativeTitle": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "productTitle",
+        "brand",
+        "category",
+        "currency",
+        "lowestPrice",
+        "highestPrice",
+        "bestStore",
+        "bestUrl",
+        "listingCount",
+        "keyFeatures",
+        "alternativeTitle",
+        "createdAt"
+      ]
+    },
+    "SearchHistoryEntry": {
+      "title": "SearchHistoryEntry",
+      "description": "A record of a completed multi-store search.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "query": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "inputType": {
+          "type": "string",
+          "enum": ["text", "image", "url"]
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["INR", "USD"]
+        },
+        "lowestPrice": {
+          "type": "number"
+        },
+        "bestStore": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "resultCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "query",
+        "inputType",
+        "currency",
+        "lowestPrice",
+        "bestStore",
+        "resultCount",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/priceAlerts/{alertId}": {
+      "schema": { "$ref": "#/entities/PriceAlert" },
+      "description": "User-owned price drop alerts checked against live store prices."
+    },
+    "/watchlist/{itemId}": {
+      "schema": { "$ref": "#/entities/WatchlistItem" },
+      "description": "User-owned saved product comparison snapshots."
+    },
+    "/searchHistory/{entryId}": {
+      "schema": { "$ref": "#/entities/SearchHistoryEntry" },
+      "description": "User-owned search history for quick repeat comparisons."
+    }
+  }
+}

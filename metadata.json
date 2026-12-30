@@ -1,0 +1,6 @@
+{
+  "name": "PriceScout",
+  "description": "Search across Flipkart, Amazon, Myntra, Ajio, and other online stores by product name, photo, or link to find the lowest accessible price, compare better-reviewed alternatives, and track price drop alerts.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

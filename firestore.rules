@@ -1,0 +1,219 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() > 0
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidHttpUrl(url) {
+      return url is string
+        && url.size() > 0
+        && url.size() <= 1000
+        && url.matches('^https?://.*');
+    }
+
+    function isValidCurrency(code) {
+      return code is string && (code == 'INR' || code == 'USD');
+    }
+
+    function isValidAlertStatus(status) {
+      return status is string && (status == 'watching' || status == 'dropped' || status == 'paused');
+    }
+
+    function isValidInputType(inputType) {
+      return inputType is string && (inputType == 'text' || inputType == 'image' || inputType == 'url');
+    }
+
+    function isValidPriceHistory(history) {
+      return history is list
+        && history.size() <= 30
+        && (history.size() == 0 || (
+          history[0] is map
+          && history[0].keys().hasAll(['price', 'recordedAt'])
+          && history[0].keys().hasOnly(['price', 'recordedAt'])
+          && history[0].price is number
+          && history[0].price > 0
+          && history[0].recordedAt is string
+          && history[0].recordedAt.size() <= 40
+        ));
+    }
+
+    function isValidKeyFeatures(features) {
+      return features is list
+        && features.size() <= 6
+        && (features.size() == 0 || (features[0] is string && features[0].size() <= 100));
+    }
+
+    // Validation Blueprint: PriceAlert
+    function isValidPriceAlert(data) {
+      return data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.productTitle is string && data.productTitle.size() > 0 && data.productTitle.size() <= 180
+        && data.brand is string && data.brand.size() > 0 && data.brand.size() <= 80
+        && data.category is string && data.category.size() > 0 && data.category.size() <= 60
+        && isValidCurrency(data.currency)
+        && data.initialPrice is number && data.initialPrice > 0
+        && data.currentPrice is number && data.currentPrice > 0
+        && data.targetPrice is number && data.targetPrice > 0
+        && data.lowestSeenPrice is number && data.lowestSeenPrice > 0
+        && data.bestStore is string && data.bestStore.size() > 0 && data.bestStore.size() <= 60
+        && isValidHttpUrl(data.productUrl)
+        && isValidPriceHistory(data.priceHistory)
+        && isValidAlertStatus(data.status)
+        && data.lastCheckedAt is string && data.lastCheckedAt.size() > 0 && data.lastCheckedAt.size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: WatchlistItem
+    function isValidWatchlistItem(data) {
+      return data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.productTitle is string && data.productTitle.size() > 0 && data.productTitle.size() <= 180
+        && data.brand is string && data.brand.size() > 0 && data.brand.size() <= 80
+        && data.category is string && data.category.size() > 0 && data.category.size() <= 60
+        && isValidCurrency(data.currency)
+        && data.lowestPrice is number && data.lowestPrice > 0
+        && data.highestPrice is number && data.highestPrice > 0
+        && data.bestStore is string && data.bestStore.size() > 0 && data.bestStore.size() <= 60
+        && isValidHttpUrl(data.bestUrl)
+        && data.listingCount is number && data.listingCount >= 0
+        && isValidKeyFeatures(data.keyFeatures)
+        && data.alternativeTitle is string && data.alternativeTitle.size() <= 160
+        && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: SearchHistoryEntry
+    function isValidSearchHistoryEntry(data) {
+      return data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.query is string && data.query.size() > 0 && data.query.size() <= 300
+        && isValidInputType(data.inputType)
+        && isValidCurrency(data.currency)
+        && data.lowestPrice is number && data.lowestPrice >= 0
+        && data.bestStore is string && data.bestStore.size() > 0 && data.bestStore.size() <= 60
+        && data.resultCount is number && data.resultCount >= 0
+        && data.createdAt is timestamp;
+    }
+
+    match /priceAlerts/{alertId} {
+      allow get: if isSignedIn() && isValidId(alertId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(alertId)
+        && incoming().keys().hasAll([
+          'ownerId', 'productTitle', 'brand', 'category', 'currency',
+          'initialPrice', 'currentPrice', 'targetPrice', 'lowestSeenPrice',
+          'bestStore', 'productUrl', 'priceHistory', 'status',
+          'lastCheckedAt', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'ownerId', 'productTitle', 'brand', 'category', 'currency',
+          'initialPrice', 'currentPrice', 'targetPrice', 'lowestSeenPrice',
+          'bestStore', 'productUrl', 'priceHistory', 'status',
+          'lastCheckedAt', 'createdAt', 'updatedAt'
+        ])
+        && isValidPriceAlert(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(alertId)
+        && existing().ownerId == request.auth.uid
+        && isValidPriceAlert(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().initialPrice == existing().initialPrice
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Record fresh live price check
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'currentPrice', 'lowestSeenPrice', 'bestStore', 'productUrl',
+            'priceHistory', 'status', 'lastCheckedAt', 'updatedAt'
+          ]) ||
+          // Action 2: Edit target price
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'targetPrice', 'status', 'updatedAt'
+          ]) ||
+          // Action 3: Pause or resume alert
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(alertId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /watchlist/{itemId} {
+      allow get: if isSignedIn() && isValidId(itemId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(itemId)
+        && incoming().keys().hasAll([
+          'ownerId', 'productTitle', 'brand', 'category', 'currency',
+          'lowestPrice', 'highestPrice', 'bestStore', 'bestUrl',
+          'listingCount', 'keyFeatures', 'alternativeTitle', 'createdAt'
+        ])
+        && incoming().keys().hasOnly([
+          'ownerId', 'productTitle', 'brand', 'category', 'currency',
+          'lowestPrice', 'highestPrice', 'bestStore', 'bestUrl',
+          'listingCount', 'keyFeatures', 'alternativeTitle', 'createdAt'
+        ])
+        && isValidWatchlistItem(incoming())
+        && incoming().createdAt == request.time;
+
+      allow delete: if isVerifiedUser() && isValidId(itemId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /searchHistory/{entryId} {
+      allow get: if isSignedIn() && isValidId(entryId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(entryId)
+        && incoming().keys().hasAll([
+          'ownerId', 'query', 'inputType', 'currency',
+          'lowestPrice', 'bestStore', 'resultCount', 'createdAt'
+        ])
+        && incoming().keys().hasOnly([
+          'ownerId', 'query', 'inputType', 'currency',
+          'lowestPrice', 'bestStore', 'resultCount', 'createdAt'
+        ])
+        && isValidSearchHistoryEntry(incoming())
+        && incoming().createdAt == request.time;
+
+      allow delete: if isVerifiedUser() && isValidId(entryId) && existing().ownerId == request.auth.uid;
+    }
+  }
+}
