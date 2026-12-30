@@ -4,6 +4,12 @@ Cross-store price comparison and drop alert app built with React, TypeScript, Ta
 
 Compare prices across major retailers—including **Flipkart, Amazon, Myntra, Ajio, Nykaa, Purplle, Plum Goodness, Tira, Croma, Reliance Digital, and Tata CLiQ**—using a product name, uploaded photo, or pasted product link.
 
+## Screenshots
+
+![Search](screenshots/home.png)
+![Price Comparison Results](screenshots/results.png)
+![Price Drop Alerts](screenshots/alerts.png)
+
 ## Features
 
 - **Three search modes:** Search by product name, upload a product photo for visual identification, or paste a link from any store.
