@@ -7,8 +7,8 @@ Compare prices across major retailers—including **Flipkart, Amazon, Myntra, Aj
 ## Screenshots
 
 ![Search](screenshots/home.png)
-![Price Comparison Results](screenshots/results.png)
-![Price Drop Alerts](screenshots/alerts.png)
+![Price Comparison Results](screenshots/results.png,screenshots/result2.png)
+<!--![Price Drop Alerts](screenshots/alerts.png)-->
 
 ## Features
 
